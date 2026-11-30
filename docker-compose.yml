@@ -18,10 +18,10 @@ x-sentinel: &sentinel
     - sh
     - -c
     - |
+      MASTER_IP="$$(getent hosts redis-master | cut -d' ' -f1)"
       cat > /tmp/sentinel.conf <<CONF
       port 26379
-      sentinel resolve-hostnames yes
-      sentinel monitor mymaster redis-master 6379 2
+      sentinel monitor mymaster $${MASTER_IP} 6379 2
       sentinel auth-pass mymaster $${REDISCLI_AUTH}
       sentinel down-after-milliseconds mymaster 5000
       sentinel failover-timeout mymaster 10000
