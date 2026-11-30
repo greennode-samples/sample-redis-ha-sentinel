@@ -27,6 +27,8 @@ info  acknowledged writes lost: <n> (Redis replication is asynchronous)
 ```
 
 Measured in CI (GitHub-hosted runner, 2026-11-30, two runs): longest write gap 5.9 s and 6.6 s, 0 acknowledged writes lost.
+
+Also verified on a GreenNode vServer (Ubuntu 24.04, 2026-11-30), cloned from this repository and run with the quick start above: all five checks passed, 0 acknowledged writes lost.
 Sentinel `down-after-milliseconds` is 5000, so the gap is dominated by failure detection.
 
 ## Scale
