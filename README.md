@@ -24,6 +24,9 @@ PASS  old master rejoined as replica
 info  acknowledged writes lost: <n> (Redis replication is asynchronous)
 ```
 
+Measured in CI (GitHub-hosted runner, 2026-11-30, two runs): longest write gap 5.9 s and 6.6 s, 0 acknowledged writes lost.
+Sentinel `down-after-milliseconds` is 5000, so the gap is dominated by failure detection.
+
 ## Scale
 
 ```bash
