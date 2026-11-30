@@ -38,6 +38,13 @@ docker compose up -d --scale redis-replica=4     # more replicas
 Three Sentinels with quorum 2 tolerate one Sentinel failure. To run more Sentinels, copy a `sentinel-N`
 service in `docker-compose.yml` and keep the quorum above half of the Sentinel count.
 
+## Notes
+
+- A replica container restarted after a failover comes back with `--replicaof redis-master`, which is now itself a replica,
+  so it attaches to the cluster in a chain (`master_link_status:up`, `master_host:redis-master`) instead of to the current master.
+  Data still flows; Sentinel does not re-point it. Production setups should render the replica's `replicaof` from Sentinel.
+- Sentinel state lives in the `sentinel-N-data` volumes. `docker compose down -v` resets it.
+
 ## Connect your application
 
 Use a Sentinel-aware client and ask Sentinel for the master named `mymaster`; do not hard-code the master address.
