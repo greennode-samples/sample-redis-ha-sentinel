@@ -21,6 +21,8 @@ Expected output of `./test.sh`:
 PASS  new master elected
 PASS  writes resumed <= 30s
 PASS  old master rejoined as replica
+PASS  restarted sentinel keeps new master
+PASS  restarted replica stays attached
 info  acknowledged writes lost: <n> (Redis replication is asynchronous)
 ```
 

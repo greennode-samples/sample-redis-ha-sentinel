@@ -18,8 +18,11 @@ x-sentinel: &sentinel
     - sh
     - -c
     - |
-      MASTER_IP="$$(getent hosts redis-master | cut -d' ' -f1)"
-      cat > /tmp/sentinel.conf <<CONF
+      # Generate the config only once: Sentinel rewrites this file with what it learns
+      # (new master, replicas, peers), and a restart must keep that state.
+      if [ ! -f /data/sentinel.conf ]; then
+        MASTER_IP="$$(getent hosts redis-master | cut -d' ' -f1)"
+        cat > /data/sentinel.conf <<CONF
       port 26379
       sentinel monitor mymaster $${MASTER_IP} 6379 2
       sentinel auth-pass mymaster $${REDISCLI_AUTH}
@@ -27,7 +30,8 @@ x-sentinel: &sentinel
       sentinel failover-timeout mymaster 10000
       sentinel parallel-syncs mymaster 1
       CONF
-      exec redis-sentinel /tmp/sentinel.conf
+      fi
+      exec redis-sentinel /data/sentinel.conf
   healthcheck:
     test: ["CMD", "redis-cli", "-p", "26379", "ping"]
     interval: 5s
@@ -54,9 +58,16 @@ services:
     deploy:
       replicas: 2
 
-  sentinel-1: *sentinel
-  sentinel-2: *sentinel
-  sentinel-3: *sentinel
+  # One volume per Sentinel keeps its learned state across restarts.
+  sentinel-1:
+    <<: *sentinel
+    volumes: [sentinel-1-data:/data]
+  sentinel-2:
+    <<: *sentinel
+    volumes: [sentinel-2-data:/data]
+  sentinel-3:
+    <<: *sentinel
+    volumes: [sentinel-3-data:/data]
 
   # Failover test client (run by ./test.sh)
   tester:
@@ -71,3 +82,8 @@ services:
 
 networks:
   ha: {}
+
+volumes:
+  sentinel-1-data: {}
+  sentinel-2-data: {}
+  sentinel-3-data: {}
