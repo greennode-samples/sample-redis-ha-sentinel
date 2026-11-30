@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"   # weekly: catches upstream image or behavior changes early
+jobs:
+  failover-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare env file
+        run: |
+          cp example.env .env
+          echo "REDIS_PASSWORD=ci-$(openssl rand -hex 8)" >> .env
+      - name: Scale to 4 replicas
+        run: |
+          docker compose up -d --scale redis-replica=4 --wait
+          for i in $(seq 1 30); do
+            n="$(docker compose exec -T redis-master sh -c 'redis-cli info replication | tr -d "\r" | grep ^connected_slaves:' | cut -d: -f2)"
+            [ "$n" = "4" ] && break
+            sleep 2
+          done
+          echo "connected_slaves=$n"
+          [ "$n" = "4" ]
+          docker compose down -v
+      - name: Failover test
+        run: ./test.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 80
